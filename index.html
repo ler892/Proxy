@@ -1,91 +1,862 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHub Web Proxy Client</title>
-    <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            max-width: 800px;
-            margin: 40px auto;
-            padding: 0 20px;
-            background: #f6f8fa;
-            color: #24292f;
-        }
-        .container {
-            background: #ffffff;
-            padding: 30px;
-            border: 1px solid #d0d7de;
-            border-radius: 6px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-        input[type="text"] {
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0;
-            border: 1px solid #d0d7de;
-            border-radius: 6px;
-            box-sizing: border-box;
-        }
-        button {
-            background-color: #2da44e;
-            color: white;
-            border: 1px solid rgba(27,31,36,0.15);
-            padding: 10px 20px;
-            border-radius: 6px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        button:hover { background-color: #2c974b; }
-        pre {
-            background: #f6f8fa;
-            padding: 15px;
-            border-radius: 6px;
-            overflow-x: auto;
-            border: 1px solid #d0d7de;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PrismLock — Daily Puzzle & 50,000 Levels</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 10px;
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #38bdf8, #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-group p {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      background: #111827;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #94a3b8;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #111827;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      font-size: 0.88rem;
+    }
+
+    .hud strong {
+      color: #facc15;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      background: #111827;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid #1f2937;
+      aspect-ratio: 1 / 1;
+    }
+
+    .cell {
+      background: #1e293b;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
+      border: 2px solid transparent;
+    }
+
+    .cell:active {
+      transform: scale(0.94);
+    }
+
+    .cell.lit {
+      background: #172554;
+      border-color: #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .cell.emitter {
+      background: #3b0764;
+      border-color: #c084fc;
+      cursor: default;
+    }
+
+    .cell.wall {
+      background: #0f172a;
+      color: #475569;
+      cursor: default;
+    }
+
+    .cell.target {
+      background: #1e1b4b;
+      border-color: #6366f1;
+      cursor: default;
+    }
+
+    .cell.target.powered {
+      background: #052e16;
+      border-color: #22c55e;
+      box-shadow: 0 0 16px rgba(34, 197, 94, 0.5);
+    }
+
+    .cell small {
+      font-size: 0.62rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .btn-hint {
+      flex: 1.3;
+      background: #f59e0b;
+      color: #18181b;
+    }
+
+    .btn-reset {
+      flex: 1;
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .btn-adfree {
+      width: 100%;
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+      color: #ffffff;
+    }
+
+    .win-banner {
+      display: none;
+      background: linear-gradient(135deg, #065f46, #047857);
+      padding: 16px;
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .win-banner h2 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    .win-banner p {
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .win-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-share {
+      flex: 1;
+      background: #f8fafc;
+      color: #064e3b;
+    }
+
+    .btn-next {
+      flex: 1;
+      background: #facc15;
+      color: #18181b;
+    }
+
+    .instructions {
+      background: #111827;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .poll-card {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .poll-card h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .poll-card p {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .poll-btns {
+      display: flex;
+      gap: 10px;
+    }
+
+    .poll-yes {
+      flex: 1;
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .poll-no {
+      flex: 1;
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .poll-result {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      display: none;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 4px;
+      padding-bottom: 20px;
+    }
+
+    .footer-btn {
+      flex: 1;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      padding: 10px;
+      text-align: center;
+      text-decoration: none;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 999;
+      text-align: center;
+    }
+
+    .overlay-box {
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .overlay input {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      text-align: left;
+      line-height: 1.6;
+    }
+  </style>
 </head>
 <body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>🔮 PrismLock</h1>
+        <p>Unlimited moves • Tap tiles to bend the laser</p>
+      </div>
+      <div style="font-size: 0.75rem; color: #94a3b8;">Free Edition</div>
+    </header>
 
-<div class="container">
-    <h2>Web Proxy Client</h2>
-    <p>Enter a URL below to fetch its content bypassing strict browser CORS restrictions:</p>
-    
-    <input type="text" id="targetUrl" value="https://github.com" placeholder="https://example.com">
-    <button onclick="fetchData()">Fetch via Proxy</button>
+    <div class="mode-tabs">
+      <button class="tab-btn active" id="dailyTab">📅 Daily Puzzle</button>
+      <button class="tab-btn" id="levelsTab">🚀 50,000 Levels</button>
+    </div>
 
-    <h3>Response Status: <span id="status">-</span></h3>
-    <pre id="output">Results will appear here...</pre>
-</div>
+    <div class="hud">
+      <span id="stageLabel">Daily #1 • Unlimited Moves</span>
+      <span>Cores: <strong id="coresCount">0 / 1</strong></span>
+    </div>
 
-<script>
-async function fetchData() {
-    const target = document.getElementById('targetUrl').value;
-    const output = document.getElementById('output');
-    const statusSpan = document.getElementById('status');
-    
-    output.textContent = "Fetching data...";
-    statusSpan.textContent = "Loading...";
+    <div class="grid" id="grid"></div>
 
-    // Uses an open reverse-proxy bridge to append CORS headers to target locations
-    const proxyGateway = "https://herokuapp.com"; 
-    
-    try {
-        const response = await fetch(proxyGateway + target, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        
-        statusSpan.textContent = `${response.status} ${response.statusText}`;
-        const data = await response.text();
-        output.textContent = data;
-    } catch (error) {
-        statusSpan.textContent = "Error";
-        output.textContent = `Failed to tunnel request:\n${error.message}\n\nNote: If using cors-anywhere, you may need to visit the gateway URL directly first to temporarily unlock demo access.`;
+    <div class="win-banner" id="winBanner">
+      <h2>🎉 Grid Unlocked!</h2>
+      <p id="winSummary">Completed in 5 moves!</p>
+      <div class="win-actions">
+        <button class="btn-share" id="shareBtn">📋 Share Score</button>
+        <button class="btn-next" id="nextLevelBtn">Play 50,000 Levels ➡️</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-hint" id="hintBtn">📺 Watch 10s Ad for Hint</button>
+      <button class="btn-reset" id="resetBtn">🔄 Reset</button>
+    </div>
+
+    <button class="btn-adfree" id="adFreeBtn">👑 Go Ad-Free ($0.99 — Coming Soon)</button>
+
+    <div class="instructions">
+      <strong>How to play:</strong> Tap empty squares to cycle mirrors (<strong>/</strong>, <strong>\</strong>, or <strong>╋</strong> splitter). Guide the purple laser beam into every 🔋 core without hitting 🧱 walls. No move limit!
+    </div>
+
+    <div class="poll-card">
+      <h3>Quick Question 👇</h3>
+      <p>Would you have paid $0.99 for this app?</p>
+      <div class="poll-btns">
+        <button class="poll-yes" id="yesBtn">👍 Yes, I would</button>
+        <button class="poll-no" id="noBtn">👎 No, keep free</button>
+      </div>
+      <div class="poll-result" id="pollResult"></div>
+    </div>
+
+    <div class="footer-links">
+      <a class="footer-btn" href="mailto:okrueger200@gmail.com">✉️ Send Feedback</a>
+      <button class="footer-btn" id="ownerOpenBtn">🔐 Owner Login</button>
+    </div>
+  </div>
+
+  <!-- 10-Second Blank Ad Screen -->
+  <div class="overlay" id="adOverlay">
+    <div class="overlay-box" style="background: #000; border-color: #1e293b; min-height: 260px; justify-content: center;">
+      <p style="color: #64748b; font-size: 0.85rem;">[ Ad Space Placeholder ]</p>
+      <h2 id="adTimerText" style="font-size: 1.5rem; color: #f8fafc;">Hint unlocks in 10s...</h2>
+      <p style="color: #475569; font-size: 0.78rem;">Ads will appear here once enabled</p>
+    </div>
+  </div>
+
+  <!-- $0.99 Ad-Free Coming Soon Modal -->
+  <div class="overlay" id="adFreeOverlay">
+    <div class="overlay-box">
+      <h2>👑 Ad-Free Upgrade ($0.99)</h2>
+      <p style="font-size: 0.9rem; color: #cbd5e1; line-height: 1.5;">
+        Instant unlimited hints with zero wait time! Payments are currently being set up and will launch soon.
+      </p>
+      <button style="background: #2563eb; color: #fff;" onclick="document.getElementById('adFreeOverlay').style.display='none'">Got It!</button>
+    </div>
+  </div>
+
+  <!-- Owner Login & Dashboard -->
+  <div class="overlay" id="ownerOverlay">
+    <div class="overlay-box" id="ownerLoginBox">
+      <h2>🔐 Owner Login</h2>
+      <p style="font-size: 0.85rem; color: #94a3b8;">Enter owner password to view poll & level stats</p>
+      <input type="password" id="ownerPassInput" placeholder="Password" />
+      <p id="ownerError" style="color: #ef4444; font-size: 0.8rem; display: none;">Wrong password!</p>
+      <div style="display: flex; gap: 8px;">
+        <button style="flex: 1; background: #334155; color: #fff;" onclick="document.getElementById('ownerOverlay').style.display='none'">Cancel</button>
+        <button style="flex: 1; background: #22c55e; color: #052e16;" id="ownerSubmitBtn">Unlock</button>
+      </div>
+    </div>
+
+    <div class="overlay-box" id="ownerDashBox" style="display: none;">
+      <h2>📊 Owner Dashboard</h2>
+      <div class="stat-box" id="ownerStatsContent">Loading live stats...</div>
+      <a id="emailReportLink" class="footer-btn" style="background: #2563eb; color: #fff; font-weight: 700;" href="#">📧 Email Today's Poll Report to Me</a>
+      <button style="background: #334155; color: #fff;" onclick="document.getElementById('ownerOverlay').style.display='none'">Close Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    const MAX_LEVELS = 50000;
+    const DAY_SEED = Math.floor(Date.now() / 86400000);
+    let mode = "daily";
+    let currentLevelNum = Number(localStorage.getItem("prismlock_level")) || 1;
+    if (currentLevelNum > MAX_LEVELS) currentLevelNum = MAX_LEVELS;
+
+    let currentPuzzle = null;
+    let playerPieces = Array(25).fill(0);
+    let litCells = new Set();
+    let poweredTargets = new Set();
+    let moves = 0;
+    let solved = false;
+
+    const gridEl = document.getElementById("grid");
+    const stageLabel = document.getElementById("stageLabel");
+    const coresEl = document.getElementById("coresCount");
+    const winBanner = document.getElementById("winBanner");
+    const winSummary = document.getElementById("winSummary");
+    const nextLevelBtn = document.getElementById("nextLevelBtn");
+    const dailyTab = document.getElementById("dailyTab");
+    const levelsTab = document.getElementById("levelsTab");
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return function () {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
     }
-}
-</script>
 
+    function generatePuzzle(seed) {
+      const rand = seededRandom(seed * 7919 + 101);
+      const layout = Array(25).fill(".");
+      const solution = {};
+
+      const startRow = Math.floor(rand() * 5);
+      const emitterIdx = startRow * 5;
+      layout[emitterIdx] = "E";
+
+      let r = startRow;
+      let c = 0;
+      let dir = 1;
+      const pathCells = new Set([emitterIdx]);
+
+      for (let step = 0; step < 6; step++) {
+        const dist = Math.floor(rand() * 2) + 1;
+        for (let d = 0; d < dist; d++) {
+          if (dir === 0) r--;
+          if (dir === 1) c++;
+          if (dir === 2) r++;
+          if (dir === 3) c--;
+
+          if (r < 0 || r >= 5 || c < 0 || c >= 5) {
+            if (dir === 0) r++;
+            if (dir === 1) c--;
+            if (dir === 2) r--;
+            if (dir === 3) c++;
+            break;
+          }
+          pathCells.add(r * 5 + c);
+        }
+
+        const currIdx = r * 5 + c;
+        if (currIdx === emitterIdx) continue;
+
+        const possibleTurns = [];
+        if (dir === 1 || dir === 3) {
+          if (r > 0) possibleTurns.push(0);
+          if (r < 4) possibleTurns.push(2);
+        } else {
+          if (c < 4) possibleTurns.push(1);
+          if (c > 0) possibleTurns.push(3);
+        }
+
+        if (possibleTurns.length > 0 && step < 4) {
+          const nextDir = possibleTurns[Math.floor(rand() * possibleTurns.length)];
+          if ((dir === 1 && nextDir === 0) || (dir === 0 && nextDir === 1) ||
+              (dir === 2 && nextDir === 3) || (dir === 3 && nextDir === 2)) {
+            solution[currIdx] = 1;
+          } else {
+            solution[currIdx] = 2;
+          }
+          dir = nextDir;
+        }
+      }
+
+      const endIdx = r * 5 + c;
+      if (endIdx !== emitterIdx && !solution[endIdx]) {
+        layout[endIdx] = "T";
+      } else {
+        for (let i = 24; i >= 0; i--) {
+          if (layout[i] === "." && !solution[i]) {
+            layout[i] = "T";
+            break;
+          }
+        }
+      }
+
+      let wallsAdded = 0;
+      for (let tries = 0; tries < 20 && wallsAdded < 4; tries++) {
+        const wIdx = Math.floor(rand() * 25);
+        if (layout[wIdx] === "." && !pathCells.has(wIdx) && !solution[wIdx]) {
+          layout[wIdx] = "W";
+          wallsAdded++;
+        }
+      }
+
+      return { layout, solution };
+    }
+
+    function loadCurrentMode() {
+      playerPieces = Array(25).fill(0);
+      moves = 0;
+      solved = false;
+      winBanner.style.display = "none";
+
+      if (mode === "daily") {
+        dailyTab.classList.add("active");
+        levelsTab.classList.remove("active");
+        stageLabel.textContent = "Daily #" + ((DAY_SEED % 365) + 1) + " • Unlimited Moves";
+        nextLevelBtn.textContent = "Play 50,000 Levels ➡️";
+        currentPuzzle = generatePuzzle(DAY_SEED);
+      } else {
+        levelsTab.classList.add("active");
+        dailyTab.classList.remove("active");
+        stageLabel.textContent = "Level " + currentLevelNum.toLocaleString() + " / 50,000";
+        nextLevelBtn.textContent = "Level " + (currentLevelNum + 1).toLocaleString() + " ➡️";
+        currentPuzzle = generatePuzzle(100000 + currentLevelNum);
+      }
+      render();
+    }
+
+    function traceBeams() {
+      litCells.clear();
+      poweredTargets.clear();
+
+      const emitterIdx = currentPuzzle.layout.indexOf("E");
+      const queue = [{ idx: emitterIdx, dir: 1 }];
+      const visited = new Set();
+
+      while (queue.length > 0) {
+        const item = queue.shift();
+        const idx = item.idx;
+        const dir = item.dir;
+        const key = idx + "-" + dir;
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        let r = Math.floor(idx / 5);
+        let c = idx % 5;
+        if (dir === 0) r--;
+        if (dir === 1) c++;
+        if (dir === 2) r++;
+        if (dir === 3) c--;
+
+        if (r < 0 || r >= 5 || c < 0 || c >= 5) continue;
+
+        const nextIdx = r * 5 + c;
+        const cellType = currentPuzzle.layout[nextIdx];
+        if (cellType === "W" || cellType === "E") continue;
+
+        litCells.add(nextIdx);
+
+        if (cellType === "T") {
+          poweredTargets.add(nextIdx);
+          continue;
+        }
+
+        const piece = playerPieces[nextIdx];
+        if (piece === 0) {
+          queue.push({ idx: nextIdx, dir: dir });
+        } else if (piece === 1) {
+          const map = { 0: 1, 1: 0, 2: 3, 3: 2 };
+          queue.push({ idx: nextIdx, dir: map[dir] });
+        } else if (piece === 2) {
+          const map = { 0: 3, 3: 0, 2: 1, 1: 2 };
+          queue.push({ idx: nextIdx, dir: map[dir] });
+        } else if (piece === 3) {
+          if (dir === 0 || dir === 2) {
+            queue.push({ idx: nextIdx, dir: 1 });
+            queue.push({ idx: nextIdx, dir: 3 });
+          } else {
+            queue.push({ idx: nextIdx, dir: 0 });
+            queue.push({ idx: nextIdx, dir: 2 });
+          }
+        }
+      }
+    }
+
+    function render() {
+      traceBeams();
+      gridEl.innerHTML = "";
+
+      const totalTargets = currentPuzzle.layout.filter(function (x) { return x === "T"; }).length;
+      coresEl.textContent = poweredTargets.size + " / " + totalTargets;
+
+      currentPuzzle.layout.forEach(function (type, idx) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        if (litCells.has(idx)) cell.classList.add("lit");
+
+        if (type === "E") {
+          cell.classList.add("emitter");
+          cell.innerHTML = "⚡<small>OUT</small>";
+        } else if (type === "W") {
+          cell.classList.add("wall");
+          cell.textContent = "🧱";
+        } else if (type === "T") {
+          cell.classList.add("target");
+          if (poweredTargets.has(idx)) {
+            cell.classList.add("powered");
+            cell.innerHTML = "🔋<small>100%</small>";
+          } else {
+            cell.innerHTML = "🪫<small>0%</small>";
+          }
+        } else {
+          const symbols = ["", "╱", "╲", "╋"];
+          cell.textContent = symbols[playerPieces[idx]];
+          cell.addEventListener("click", function () {
+            if (solved) return;
+            playerPieces[idx] = (playerPieces[idx] + 1) % 4;
+            moves++;
+            render();
+          });
+        }
+        gridEl.appendChild(cell);
+      });
+
+      if (!solved && poweredTargets.size === totalTargets) {
+        solved = true;
+        winBanner.style.display = "block";
+        winSummary.textContent = "Solved in " + moves + " moves!";
+        if (mode === "levels" && currentLevelNum < MAX_LEVELS) {
+          localStorage.setItem("prismlock_level", currentLevelNum + 1);
+        }
+      }
+    }
+
+    dailyTab.addEventListener("click", function () { mode = "daily"; loadCurrentMode(); });
+    levelsTab.addEventListener("click", function () { mode = "levels"; loadCurrentMode(); });
+
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      playerPieces = Array(25).fill(0);
+      moves = 0;
+      solved = false;
+      winBanner.style.display = "none";
+      render();
+    });
+
+    nextLevelBtn.addEventListener("click", function () {
+      if (mode === "daily") {
+        mode = "levels";
+      } else if (currentLevelNum < MAX_LEVELS) {
+        currentLevelNum++;
+        localStorage.setItem("prismlock_level", currentLevelNum);
+      }
+      loadCurrentMode();
+    });
+
+    const hintBtn = document.getElementById("hintBtn");
+    const adOverlay = document.getElementById("adOverlay");
+    const adTimerText = document.getElementById("adTimerText");
+
+    function applyHint() {
+      const entries = Object.entries(currentPuzzle.solution);
+      for (let i = 0; i < entries.length; i++) {
+        const idx = Number(entries[i][0]);
+        const neededPiece = entries[i][1];
+        if (neededPiece > 0 && playerPieces[idx] !== neededPiece) {
+          playerPieces[idx] = neededPiece;
+          moves++;
+          render();
+          return;
+        }
+      }
+    }
+
+    hintBtn.addEventListener("click", function () {
+      if (solved) return;
+      let secondsLeft = 10;
+      adOverlay.style.display = "flex";
+      adTimerText.textContent = "Hint unlocks in " + secondsLeft + "s...";
+
+      const timer = setInterval(function () {
+        secondsLeft--;
+        if (secondsLeft > 0) {
+          adTimerText.textContent = "Hint unlocks in " + secondsLeft + "s...";
+        } else {
+          clearInterval(timer);
+          adOverlay.style.display = "none";
+          applyHint();
+        }
+      }, 1000);
+    });
+
+    document.getElementById("adFreeBtn").addEventListener("click", function () {
+      document.getElementById("adFreeOverlay").style.display = "flex";
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", function () {
+      const label = mode === "daily" ? "Daily #" + ((DAY_SEED % 365) + 1) : "Level " + currentLevelNum;
+      let emojiGrid = "🔮 PrismLock (" + label + ") — " + moves + " moves!\n\n";
+      for (let r = 0; r < 5; r++) {
+        let rowStr = "";
+        for (let c = 0; c < 5; c++) {
+          const i = r * 5 + c;
+          const t = currentPuzzle.layout[i];
+          if (t === "E") rowStr += "🟣";
+          else if (t === "T") rowStr += "🔋";
+          else if (t === "W") rowStr += "⬛";
+          else if (litCells.has(i)) rowStr += "🟦";
+          else rowStr += "⬜";
+        }
+        emojiGrid += rowStr + "\n";
+      }
+      navigator.clipboard.writeText(emojiGrid);
+      document.getElementById("shareBtn").textContent = "✅ Copied!";
+      setTimeout(function () { document.getElementById("shareBtn").textContent = "📋 Share Score"; }, 2000);
+    });
+
+    // Global Poll Counter
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const pollResult = document.getElementById("pollResult");
+    const NAMESPACE = "prismlock-owen-poll-v1";
+
+    async function fetchPollTotals() {
+      try {
+        const results = await Promise.all([
+          fetch("https://counterapi.dev" + NAMESPACE + "/yes"),
+          fetch("https://counterapi.dev" + NAMESPACE + "/no")
+        ]);
+        const yData = results[0].ok ? await results[0].json() : { count: 0 };
+        const nData = results[1].ok ? await results[1].json() : { count: 0 };
+        return { yes: yData.count || 0, no: nData.count || 0 };
+      } catch (e) {
+        return { yes: 0, no: 0 };
+      }
+    }
+
+    async function vote(choice) {
+      yesBtn.disabled = true;
+      noBtn.disabled = true;
+      pollResult.style.display = "block";
+      pollResult.textContent = "Saving vote...";
+      try {
+        await fetch("https://counterapi.dev" + NAMESPACE + "/" + choice + "/up");
+        const totals = await fetchPollTotals();
+        const total = totals.yes + totals.no;
+        const pct = total > 0 ? Math.round((totals.yes / total) * 100) : 0;
+        pollResult.innerHTML = "Thanks! <strong>" + pct + "%</strong> would pay (" + totals.yes + " Yes / " + totals.no + " No • " + total + " total)";
+      } catch (e) {
+        pollResult.textContent = "Vote recorded! Thanks for playing.";
+      }
+    }
+
+    yesBtn.addEventListener("click", function () { vote("yes"); });
+    noBtn.addEventListener("click", function () { vote("no"); });
+
+    // Owner Login & Dashboard (Password: 0w3n)
+    const ownerOverlay = document.getElementById("ownerOverlay");
+    const ownerLoginBox = document.getElementById("ownerLoginBox");
+    const ownerDashBox = document.getElementById("ownerDashBox");
+    const ownerPassInput = document.getElementById("ownerPassInput");
+    const ownerError = document.getElementById("ownerError");
+
+    document.getElementById("ownerOpenBtn").addEventListener("click", function () {
+      ownerPassInput.value = "";
+      ownerError.style.display = "none";
+      ownerLoginBox.style.display = "flex";
+      ownerDashBox.style.display = "none";
+      ownerOverlay.style.display = "flex";
+    });
+
+    document.getElementById("ownerSubmitBtn").addEventListener("click", async function () {
+      if (ownerPassInput.value === "0w3n") {
+        ownerLoginBox.style.display = "none";
+        ownerDashBox.style.display = "flex";
+
+        const totals = await fetchPollTotals();
+        const totalVotes = totals.yes + totals.no;
+        const yesPct = totalVotes > 0 ? Math.round((totals.yes / totalVotes) * 100) : 0;
+        const savedLevel = Number(localStorage.getItem("prismlock_level")) || 1;
+
+        document.getElementById("ownerStatsContent").innerHTML =
+          "<strong>🗳️ Poll Results (Global):</strong><br/>" +
+          "• Total Votes: <strong>" + totalVotes + "</strong><br/>" +
+          "• Would Pay $0.99 (Yes): <strong>" + totals.yes + "</strong> (" + yesPct + "%)<br/>" +
+          "• Keep Free (No): <strong>" + totals.no + "</strong><br/><br/>" +
+          "<strong>🎮 Level Progress:</strong><br/>" +
+          "• Current Device Level: <strong>Level " + savedLevel.toLocaleString() + " / 50,000</strong><br/>" +
+          "• Daily Puzzle Active: <strong>Daily #" + ((DAY_SEED % 365) + 1) + "</strong>";
+
+        const subject = encodeURIComponent("PrismLock Daily Poll Report (" + new Date().toLocaleDateString() + ")");
+        const body = encodeURIComponent(
+          "PrismLock Poll Summary:\n\n" +
+          "Total People Voted: " + totalVotes + "\n" +
+          "Yes (Would Pay $0.99): " + totals.yes + " (" + yesPct + "%)\n" +
+          "No (Keep Free): " + totals.no + "\n" +
+          "Current Device Level: " + savedLevel + " / 50,000"
+        );
+        document.getElementById("emailReportLink").href = "mailto:okrueger200@gmail.com" + subject + "&body=" + body;
+      } else {
+        ownerError.style.display = "block";
+      }
+    });
+
+    loadCurrentMode();
+  </script>
 </body>
 </html>
